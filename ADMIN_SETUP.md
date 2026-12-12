@@ -13,16 +13,21 @@ The Medicsys Admin Portal lives at `/admin` (login gate at `/admin/login`) and i
 
 ## 1. Apply Database Migrations
 
-Run in CMD or PowerShell from `C:\MEDICSYS-PHARMACY`:
+D1 configuration lives in one place inside [wrangler.jsonc](file:///c:/MEDICSYS-PHARMACY/wrangler.jsonc). Run in CMD or PowerShell from `C:\MEDICSYS-PHARMACY`:
 
-**Local dev D1:**
+**Local dev D1 (migrate + verify):**
 ```cmd
-npm run db:migrate:local
+npm run db:setup
 ```
 
-**Production remote D1:**
+**Production remote D1 (migrate + verify):**
 ```cmd
-npm run db:migrate:remote
+npm run db:setup:remote
+```
+
+Or bind a custom D1 database name/ID directly:
+```cmd
+node scripts/configure-d1.mjs --name my-medicsys-db --create --both --setup
 ```
 
 ---
@@ -89,7 +94,7 @@ node scripts/create-admin.mjs --activate --email "admin@medicsyspharmacy.in"
 2. Unauthenticated requests automatically redirect to `/admin/login`.
 3. Enter the admin email & password created in Step 2, complete the Cloudflare Turnstile check, and sign in.
 4. Inside the Admin Console, **Add New Category** and **Add New Product** write directly to Supabase Postgres (`public.categories`, `public.products`) and the `medicsys-catalog` Storage bucket.
-5. For the **live deployed Cloudflare Worker** (`npm run deploy` or Git push auto-deploy) to read & write Supabase instead of falling back to the starter catalog, set **both** required Supabase secrets on Cloudflare:
+5. For the **live deployed Cloudflare Worker** (`npm run deploy`) to read & write Supabase (the live storefront stays empty until Admin creates categories and products), set **both** required Supabase secrets on Cloudflare:
    ```cmd
    npx wrangler secret put SUPABASE_URL
    npx wrangler secret put SUPABASE_SECRET_KEY

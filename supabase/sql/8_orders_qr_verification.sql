@@ -1,7 +1,7 @@
 -- ============================================================================
--- 8_orders_qr_verification.sql — Run EIGHTH in Supabase SQL Editor
--- Adds Razorpay order ID, delivery QR verification token, and verification timestamp
--- columns to existing `public.orders` rows without data loss.
+-- 8_orders_qr_verification.sql — Legacy Upgrade Helper (Already in 00 & 4)
+-- Adds Razorpay order ID, delivery QR verification token, and verification
+-- columns to older `public.orders` tables without data loss.
 -- ============================================================================
 
 ALTER TABLE public.orders
@@ -12,3 +12,12 @@ ALTER TABLE public.orders
 
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS delivery_verified_at timestamptz;
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS assigned_delivery_email text NOT NULL DEFAULT '';
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS assigned_delivery_name text NOT NULL DEFAULT '';
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS delivery_verified_by text NOT NULL DEFAULT '';

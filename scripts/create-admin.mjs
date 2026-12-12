@@ -28,11 +28,18 @@ import {
   normalizeFullName,
   validatePassword,
 } from '../worker/lib/validation.js';
+import { readWranglerD1Config } from './configure-d1.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = resolve(__dirname, '..');
 const WRANGLER_BIN = join(PROJECT_ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
-const DB_NAME = 'medicsys-pharmacy-db';
+
+function resolveTargetDbName(explicitName = '') {
+  if (explicitName && String(explicitName).trim()) {
+    return String(explicitName).trim();
+  }
+  return readWranglerD1Config().databaseName;
+}
 
 function loadDotEnvIfPresent() {
   const envPath = join(PROJECT_ROOT, '.env');
@@ -72,6 +79,7 @@ Options:
   --list                List all configured admins (without password hashes)
   --deactivate          Disable login and revoke active sessions for --email
   --activate            Re-enable login for --email
+  --db <dbName>         Override D1 database_name from wrangler.jsonc
   --local               Target local Wrangler D1 emulator (default)
   --remote              Target live production Cloudflare D1 database
   -h, --help            Show this help text
@@ -89,6 +97,7 @@ function parseArgs(argv) {
     email: '',
     password: '',
     name: '',
+    db: '',
     updatePassword: false,
     list: false,
     deactivate: false,
@@ -107,6 +116,8 @@ function parseArgs(argv) {
     else if (arg === '--list') opts.list = true;
     else if (arg === '--deactivate') opts.deactivate = true;
     else if (arg === '--activate') opts.activate = true;
+    else if (arg === '--db' && i + 1 < argv.length) opts.db = argv[++i];
+    else if (arg.startsWith('--db=')) opts.db = arg.slice('--db='.length);
     else if (arg === '--email' && i + 1 < argv.length) opts.email = argv[++i];
     else if (arg.startsWith('--email=')) opts.email = arg.slice('--email='.length);
     else if (arg === '--password' && i + 1 < argv.length) opts.password = argv[++i];
@@ -169,13 +180,14 @@ CREATE INDEX IF NOT EXISTS idx_admin_sessions_admin_id ON admin_sessions(admin_i
 `.trim();
 }
 
-function executeD1Sql(sqlStatements, { remote }) {
+function executeD1Sql(sqlStatements, { remote, dbName }) {
   if (!existsSync(WRANGLER_BIN)) {
     throw new Error(
       `Wrangler CLI was not found at ${WRANGLER_BIN}. Run "npm install" first.`
     );
   }
 
+  const targetDb = resolveTargetDbName(dbName);
   const tempSqlFile = join(tmpdir(), `medicsys-admin-${randomUUID()}.sql`);
   writeFileSync(tempSqlFile, sqlStatements, 'utf8');
 
@@ -183,7 +195,7 @@ function executeD1Sql(sqlStatements, { remote }) {
     const targetFlag = remote ? '--remote' : '--local';
     const result = spawnSync(
       process.execPath,
-      [WRANGLER_BIN, 'd1', 'execute', DB_NAME, targetFlag, '--yes', '--json', '--file', tempSqlFile],
+      [WRANGLER_BIN, 'd1', 'execute', targetDb, targetFlag, '--yes', '--json', '--file', tempSqlFile],
       {
         cwd: PROJECT_ROOT,
         encoding: 'utf8',
@@ -281,7 +293,10 @@ async function main() {
   }
 
   const targetRemote = opts.remote;
-  const targetLabel = targetRemote ? 'REMOTE Cloudflare D1 (production)' : 'LOCAL Wrangler D1';
+  const targetDb = resolveTargetDbName(opts.db);
+  const targetLabel = targetRemote
+    ? `REMOTE Cloudflare D1 (${targetDb})`
+    : `LOCAL Wrangler D1 (${targetDb})`;
   console.log(`\nMedicsys Admin CLI -> Target: ${targetLabel}\n`);
 
   if (opts.list) {
@@ -290,7 +305,7 @@ async function main() {
 SELECT id, full_name, email, role, is_active, failed_login_attempts, last_login_at, created_at
 FROM admins
 ORDER BY created_at DESC;`,
-      { remote: targetRemote }
+      { remote: targetRemote, dbName: targetDb }
     );
     const rows = output?.[output.length - 1]?.results || [];
     if (rows.length === 0) {
@@ -330,7 +345,7 @@ ORDER BY created_at DESC;`,
       const existingCheck = executeD1Sql(
         `${ensureAdminTablesSql()}
 SELECT id, email FROM admins WHERE email = ${sqlLiteral(cleanEmail)} LIMIT 1;`,
-        { remote: targetRemote }
+        { remote: targetRemote, dbName: targetDb }
       );
       const existing = existingCheck?.[existingCheck.length - 1]?.results?.[0];
       if (!existing) {
@@ -342,13 +357,13 @@ SELECT id, email FROM admins WHERE email = ${sqlLiteral(cleanEmail)} LIMIT 1;`,
         executeD1Sql(
           `UPDATE admins SET is_active = 0, updated_at = ${sqlLiteral(nowIso)} WHERE id = ${sqlLiteral(existing.id)};
 DELETE FROM admin_sessions WHERE admin_id = ${sqlLiteral(existing.id)};`,
-          { remote: targetRemote }
+          { remote: targetRemote, dbName: targetDb }
         );
         console.log(`Admin deactivated and sessions revoked: ${cleanEmail}`);
       } else {
         executeD1Sql(
           `UPDATE admins SET is_active = 1, failed_login_attempts = 0, locked_until = NULL, updated_at = ${sqlLiteral(nowIso)} WHERE id = ${sqlLiteral(existing.id)};`,
-          { remote: targetRemote }
+          { remote: targetRemote, dbName: targetDb }
         );
         console.log(`Admin reactivated and unlocked: ${cleanEmail}`);
       }
@@ -383,7 +398,7 @@ DELETE FROM admin_sessions WHERE admin_id = ${sqlLiteral(existing.id)};`,
     const existingCheck = executeD1Sql(
       `${ensureAdminTablesSql()}
 SELECT id, email FROM admins WHERE email = ${sqlLiteral(cleanEmail)} LIMIT 1;`,
-      { remote: targetRemote }
+      { remote: targetRemote, dbName: targetDb }
     );
     const existing = existingCheck?.[existingCheck.length - 1]?.results?.[0];
     const passwordHash = await hashPassword(plainPassword);
@@ -405,7 +420,7 @@ SET password_hash = ${sqlLiteral(passwordHash)},
     updated_at = ${sqlLiteral(nowIso)}
 WHERE id = ${sqlLiteral(existing.id)};
 DELETE FROM admin_sessions WHERE admin_id = ${sqlLiteral(existing.id)};`,
-        { remote: targetRemote }
+        { remote: targetRemote, dbName: targetDb }
       );
       console.log(`\nPassword updated and active sessions cleared for admin: ${cleanEmail}\n`);
       return;
@@ -428,7 +443,7 @@ DELETE FROM admin_sessions WHERE admin_id = ${sqlLiteral(existing.id)};`,
   ${sqlLiteral(nowIso)},
   ${sqlLiteral(nowIso)}
 );`,
-      { remote: targetRemote }
+      { remote: targetRemote, dbName: targetDb }
     );
 
     console.log(`\nAdmin created successfully in ${targetLabel}!`);

@@ -18,12 +18,6 @@
 			"database_name": "medicsys-pharmacy-db",
 			"database_id": "cb8b6daf-2fbe-4b81-85de-1e79e81f34c9",
 			"migrations_dir": "migrations"
-		},
-		{
-			"binding": "medicsys_pharmacy_db",
-			"database_name": "medicsys-pharmacy-db",
-			"database_id": "cb8b6daf-2fbe-4b81-85de-1e79e81f34c9",
-			"remote": true
 		}
 	]
 }

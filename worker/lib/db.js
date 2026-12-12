@@ -156,8 +156,9 @@ function createRemoteD1Adapter({ accountId, databaseId, apiToken }) {
  */
 export function resolveDatabase(env) {
   const useRemoteApi = String(env?.CLOUDFLARE_D1_USE_REMOTE_API || '').toLowerCase() === 'true';
+  const nativeBinding = env?.DB || env?.medicsys_pharmacy_db || null;
 
-  if (useRemoteApi || !env?.DB) {
+  if (useRemoteApi || !nativeBinding) {
     const accountId = env?.CLOUDFLARE_ACCOUNT_ID;
     const databaseId = env?.CLOUDFLARE_D1_DATABASE_ID;
     const apiToken = env?.CLOUDFLARE_API_TOKEN;
@@ -180,8 +181,8 @@ export function resolveDatabase(env) {
     }
   }
 
-  if (env?.DB) {
-    return { ok: true, db: env.DB };
+  if (nativeBinding) {
+    return { ok: true, db: nativeBinding };
   }
 
   return {

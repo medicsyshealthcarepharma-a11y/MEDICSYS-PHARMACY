@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS public.lab_test_bookings (
   qr_token text NOT NULL DEFAULT '',
   booking_status text NOT NULL DEFAULT 'confirmed' CHECK (booking_status IN ('confirmed', 'completed', 'cancelled')),
   verified_at timestamptz,
+  verified_by text NOT NULL DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );

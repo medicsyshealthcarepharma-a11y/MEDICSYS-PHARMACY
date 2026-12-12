@@ -1,6 +1,7 @@
 -- Medicsys Pharmacy Admin Portal Schema
--- Run locally:  npx wrangler d1 migrations apply medicsys-pharmacy-db --local
--- Run remotely: npx wrangler d1 migrations apply medicsys-pharmacy-db --remote
+-- Run locally:  npm run db:migrate:local
+-- Run remotely: npm run db:migrate:remote
+-- Single-file reference: scripts/sql/d1_complete_setup.sql
 
 CREATE TABLE IF NOT EXISTS admins (
   id TEXT PRIMARY KEY,

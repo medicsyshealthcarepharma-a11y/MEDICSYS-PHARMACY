@@ -20,6 +20,9 @@ ON CONFLICT (id) DO UPDATE SET
   file_size_limit = EXCLUDED.file_size_limit,
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
+-- Ensure no public read policy exists on the private prescriptions bucket
+DROP POLICY IF EXISTS "Public read medicsys prescriptions" ON storage.objects;
+
 CREATE TABLE IF NOT EXISTS public.prescriptions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   reference_number text NOT NULL UNIQUE,

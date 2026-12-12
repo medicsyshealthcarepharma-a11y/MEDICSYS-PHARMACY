@@ -122,6 +122,7 @@ def install_external_stubs(ctx):
 def navigate_and_wait(page, url):
     page.goto(url, wait_until="load")
     page.wait_for_selector("#root > *")
+    page.wait_for_function("() => !document.querySelector('[data-route-loading]')", timeout=15000)
     page.wait_for_timeout(100)
 
 

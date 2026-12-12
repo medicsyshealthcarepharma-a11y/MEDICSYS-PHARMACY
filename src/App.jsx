@@ -14,18 +14,6 @@ import {
   TipModal,
 } from './components/FrontendOverlays';
 import { Home } from './pages/Home';
-import { LoginPage, SignupPage } from './pages/AuthPages';
-import { AccountSettingsPage } from './pages/AccountSettingsPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { CategoryPage } from './pages/CategoryPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { AdminLoginPage } from './pages/AdminLoginPage';
-import { DoctorConsultancyPage } from './pages/DoctorConsultancyPage';
-import { LabTestsPage } from './pages/LabTestsPage';
-import { PrescriptionMedicinesPage } from './pages/PrescriptionMedicinesPage';
-import { ServiceGuidePage } from './pages/ServiceGuidePage';
-import { ScanQrPage } from './pages/ScanQrPage';
-import { PolicyPage } from './pages/PolicyPage';
 import { ErrorPage } from './pages/ErrorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { POLICY_PAGES } from './data/policiesData';
@@ -34,7 +22,36 @@ import { fetchCurrentUser } from './services/authApi';
 import { fetchCurrentAdmin } from './services/adminApi';
 import { fetchStorefrontCatalog } from './services/catalogApi';
 
+const lazyNamed = (loader, exportName) =>
+  lazy(() => loader().then((mod) => ({ default: mod[exportName] })));
+
+const LoginPage = lazyNamed(() => import('./pages/AuthPages'), 'LoginPage');
+const SignupPage = lazyNamed(() => import('./pages/AuthPages'), 'SignupPage');
+const AccountSettingsPage = lazyNamed(() => import('./pages/AccountSettingsPage'), 'AccountSettingsPage');
+const CheckoutPage = lazyNamed(() => import('./pages/CheckoutPage'), 'CheckoutPage');
+const CategoryPage = lazyNamed(() => import('./pages/CategoryPage'), 'CategoryPage');
+const ProductDetailPage = lazyNamed(() => import('./pages/ProductDetailPage'), 'ProductDetailPage');
+const AdminLoginPage = lazyNamed(() => import('./pages/AdminLoginPage'), 'AdminLoginPage');
+const DoctorConsultancyPage = lazyNamed(() => import('./pages/DoctorConsultancyPage'), 'DoctorConsultancyPage');
+const LabTestsPage = lazyNamed(() => import('./pages/LabTestsPage'), 'LabTestsPage');
+const PrescriptionMedicinesPage = lazyNamed(() => import('./pages/PrescriptionMedicinesPage'), 'PrescriptionMedicinesPage');
+const ServiceGuidePage = lazyNamed(() => import('./pages/ServiceGuidePage'), 'ServiceGuidePage');
+const ScanQrPage = lazyNamed(() => import('./pages/ScanQrPage'), 'ScanQrPage');
+const PolicyPage = lazyNamed(() => import('./pages/PolicyPage'), 'PolicyPage');
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage'));
+
+function RouteLoadingFallback() {
+  return (
+    <section className="section page-hero-surface" data-route-loading="true">
+      <div className="container">
+        <div className="card admin-loading-card">
+          <span className="eyebrow-badge">Medicsys Pharmacy</span>
+          <h1 className="auth-card__title">Loading page...</h1>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function isAdminPath(path) {
   return path === '/admin' || path.startsWith('/admin/');
@@ -394,10 +411,12 @@ function AppShell() {
 
     if (!currentAdmin) {
       return (
-        <AdminLoginPage
-          currentAdmin={currentAdmin}
-          onAdminLoginSuccess={(admin) => setCurrentAdmin(admin)}
-        />
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <AdminLoginPage
+            currentAdmin={currentAdmin}
+            onAdminLoginSuccess={(admin) => setCurrentAdmin(admin)}
+          />
+        </Suspense>
       );
     }
 
@@ -437,7 +456,13 @@ function AppShell() {
         onSelectTip={(id) => setSelectedTipId(id)}
       />
 
-      <main>{renderPage()}</main>
+      <main>
+        {pathname === '/' ? (
+          renderPage()
+        ) : (
+          <Suspense fallback={<RouteLoadingFallback />}>{renderPage()}</Suspense>
+        )}
+      </main>
 
       <Footer onOpenCookiePrefs={() => setCookieModalOpen(true)} />
 
