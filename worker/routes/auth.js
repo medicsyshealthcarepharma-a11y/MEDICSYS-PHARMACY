@@ -145,7 +145,15 @@ async function createSessionResponse({
   );
 }
 
-async function createAndSendOtpChallenge({ db, env, purpose, email, toName, payload = null }) {
+async function createAndSendOtpChallenge({
+  db,
+  env,
+  request = null,
+  purpose,
+  email,
+  toName,
+  payload = null,
+}) {
   const recent = await db
     .prepare(
       `SELECT created_at FROM otp_challenges
@@ -213,6 +221,7 @@ async function createAndSendOtpChallenge({ db, env, purpose, email, toName, payl
     otpCode,
     purpose,
     expiresMinutes: Math.floor(OTP_TTL_SECONDS / 60),
+    request,
     env,
   });
 
@@ -387,6 +396,7 @@ async function handleSignupRequestOtp(request, db, env) {
   const challengeResult = await createAndSendOtpChallenge({
     db,
     env,
+    request,
     purpose: 'signup',
     email: cleanEmail,
     toName: cleanName,
@@ -579,6 +589,7 @@ async function handleLoginPassword(request, db, env) {
     const challengeResult = await createAndSendOtpChallenge({
       db,
       env,
+      request,
       purpose: 'login',
       email: user.email,
       toName: user.full_name,
@@ -645,6 +656,8 @@ async function handleLoginRequestOtp(request, db, env) {
     return errorResponse('Please enter a valid registered email address.', 400);
   }
 
+  const loginOtpNotice =
+    'If an account is registered with that email address, an OTP has been sent.';
   const user = await findUserByEmail(db, cleanEmail);
   if (!user) {
     // Return uniform response shape to prevent customer account enumeration
@@ -654,13 +667,14 @@ async function handleLoginRequestOtp(request, db, env) {
       maskedEmail: maskEmail(cleanEmail),
       expiresInSeconds: OTP_TTL_SECONDS,
       resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
-      message: 'If an account is registered with that email address, an OTP has been sent.',
+      message: loginOtpNotice,
     });
   }
 
   const challengeResult = await createAndSendOtpChallenge({
     db,
     env,
+    request,
     purpose: 'login',
     email: user.email,
     toName: user.full_name,
@@ -680,6 +694,7 @@ async function handleLoginRequestOtp(request, db, env) {
     maskedEmail: challengeResult.maskedEmail,
     expiresInSeconds: challengeResult.expiresInSeconds,
     resendCooldownSeconds: challengeResult.resendCooldownSeconds,
+    message: loginOtpNotice,
   });
 }
 
@@ -762,6 +777,8 @@ async function handlePasswordResetRequestOtp(request, db, env) {
     return errorResponse('Please enter a valid registered email address.', 400);
   }
 
+  const resetOtpNotice =
+    'If an account is registered with that email address, a password reset OTP has been sent.';
   const user = await findUserByEmail(db, cleanEmail);
   if (!user) {
     // Return uniform response shape to prevent customer account enumeration
@@ -771,13 +788,14 @@ async function handlePasswordResetRequestOtp(request, db, env) {
       maskedEmail: maskEmail(cleanEmail),
       expiresInSeconds: OTP_TTL_SECONDS,
       resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
-      message: 'If an account is registered with that email address, a password reset OTP has been sent.',
+      message: resetOtpNotice,
     });
   }
 
   const challengeResult = await createAndSendOtpChallenge({
     db,
     env,
+    request,
     purpose: 'reset_password',
     email: user.email,
     toName: user.full_name,
@@ -797,6 +815,7 @@ async function handlePasswordResetRequestOtp(request, db, env) {
     maskedEmail: challengeResult.maskedEmail,
     expiresInSeconds: challengeResult.expiresInSeconds,
     resendCooldownSeconds: challengeResult.resendCooldownSeconds,
+    message: resetOtpNotice,
   });
 }
 

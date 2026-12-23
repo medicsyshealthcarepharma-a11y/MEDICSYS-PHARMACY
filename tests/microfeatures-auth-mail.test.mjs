@@ -1172,3 +1172,114 @@ test('PDF Invoice 65: truncates over-long item lists cleanly while fitting singl
   const text = Buffer.from(pdf).toString('latin1');
   assert.ok(text.includes('%%EOF'));
 });
+
+// ----------------------------------------------------------------------------
+// 6. OTP Dev Proxy SSRF Guard & Anti-Enumeration Response Parity (3 tests)
+// ----------------------------------------------------------------------------
+
+test('Mailjet 66: sendOtpEmail uses DEV_MAILJET_SEND_URL on localhost and blocks spoofed non-localhost hosts', async () => {
+  const calledUrls = [];
+  await withMockedFetch(
+    async (url) => {
+      calledUrls.push(String(url));
+      return new Response(JSON.stringify({ Messages: [{ Status: 'success' }] }), { status: 200 });
+    },
+    async () => {
+      const env = createAuthEnv(null, {
+        DEV_MAILJET_SEND_URL: 'http://127.0.0.1:43210/mailjet/send',
+      });
+      await sendOtpEmail({
+        toEmail: 'u@x.com',
+        toName: 'Local Dev User',
+        otpCode: '123456',
+        purpose: 'login',
+        request: new Request('http://127.0.0.1:5173/api/auth/login/request-otp'),
+        env,
+      });
+      await sendOtpEmail({
+        toEmail: 'u@x.com',
+        toName: 'Prod User',
+        otpCode: '123456',
+        purpose: 'reset_password',
+        request: new Request('https://medicsyspharmacy.in/api/auth/password-reset/request-otp'),
+        env,
+      });
+    }
+  );
+  assert.equal(calledUrls[0], 'http://127.0.0.1:43210/mailjet/send');
+  assert.equal(calledUrls[1], 'https://api.mailjet.com/v3.1/send');
+});
+
+test('Login OTP 67: login/request-otp returns uniform response keys and message while only emailing registered accounts', async () => {
+  const db = createTestD1();
+  await seedVerifiedUser(db, { id: 'u-parity-login', email: 'registered@example.com' });
+  const env = createAuthEnv(db);
+  const mailRecipients = [];
+
+  await withMockedFetch(
+    async (url, init) => {
+      if (String(url).includes('turnstile')) {
+        return new Response(JSON.stringify({ success: true, action: 'login_otp' }), { status: 200 });
+      }
+      if (String(url).includes('mailjet')) {
+        const body = JSON.parse(init.body);
+        mailRecipients.push(body.Messages[0].To[0].Email);
+        return new Response(JSON.stringify({ Messages: [{ Status: 'success' }] }), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    },
+    async () => {
+      const unknownRes = await callApi(env, '/api/auth/login/request-otp', {
+        method: 'POST',
+        body: { email: 'unregistered@example.com', turnstileToken: 'ok' },
+      });
+      const knownRes = await callApi(env, '/api/auth/login/request-otp', {
+        method: 'POST',
+        body: { email: 'registered@example.com', turnstileToken: 'ok' },
+      });
+      assert.equal(unknownRes.status, 200);
+      assert.equal(knownRes.status, 200);
+      assert.deepEqual(Object.keys(unknownRes.json).sort(), Object.keys(knownRes.json).sort());
+      assert.equal(unknownRes.json.message, knownRes.json.message);
+      assert.match(unknownRes.json.message, /if an account is registered/i);
+      assert.deepEqual(mailRecipients, ['registered@example.com']);
+    }
+  );
+});
+
+test('Password Reset 68: password-reset/request-otp returns uniform response keys and message while only emailing registered accounts', async () => {
+  const db = createTestD1();
+  await seedVerifiedUser(db, { id: 'u-parity-reset', email: 'registered@example.com' });
+  const env = createAuthEnv(db);
+  const mailRecipients = [];
+
+  await withMockedFetch(
+    async (url, init) => {
+      if (String(url).includes('turnstile')) {
+        return new Response(JSON.stringify({ success: true, action: 'reset_password' }), { status: 200 });
+      }
+      if (String(url).includes('mailjet')) {
+        const body = JSON.parse(init.body);
+        mailRecipients.push(body.Messages[0].To[0].Email);
+        return new Response(JSON.stringify({ Messages: [{ Status: 'success' }] }), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    },
+    async () => {
+      const unknownRes = await callApi(env, '/api/auth/password-reset/request-otp', {
+        method: 'POST',
+        body: { email: 'unregistered@example.com', turnstileToken: 'ok' },
+      });
+      const knownRes = await callApi(env, '/api/auth/password-reset/request-otp', {
+        method: 'POST',
+        body: { email: 'registered@example.com', turnstileToken: 'ok' },
+      });
+      assert.equal(unknownRes.status, 200);
+      assert.equal(knownRes.status, 200);
+      assert.deepEqual(Object.keys(unknownRes.json).sort(), Object.keys(knownRes.json).sort());
+      assert.equal(unknownRes.json.message, knownRes.json.message);
+      assert.match(unknownRes.json.message, /if an account is registered/i);
+      assert.deepEqual(mailRecipients, ['registered@example.com']);
+    }
+  );
+});

@@ -918,6 +918,7 @@ export const hiMessages = {
   'auth.supportBadge': '{hours} सपोर्ट',
   'auth.otpTitle': '6-अंकों का वेरिफिकेशन कोड डालें',
   'auth.otpDesc': 'हमने {email} पर एक वेरिफिकेशन कोड भेजा है। यह कोड {minutes} मिनट में एक्सपायर हो जाएगा।',
+  'auth.otpDescIfRegistered': 'यदि {email} से कोई अकाउंट रजिस्टर्ड है, तो 6-अंकों का कोड भेज दिया गया है। कृपया इनबॉक्स और स्पैम फ़ोल्डर देखें ({minutes} मिनट तक वैध), या नए हैं तो नया अकाउंट बनाएँ।',
   'auth.otpLabel': 'वन-टाइम पासवर्ड (OTP)',
   'auth.remember30': '30 दिनों तक लॉगिन रखें',
   'auth.remember': 'लॉगिन रखें',
@@ -975,9 +976,10 @@ export const hiMessages = {
   'auth.verifyCreate': 'OTP वेरिफाई करें और अकाउंट बनाएँ',
   'auth.editRegDetails': 'जानकारी बदलें',
   'auth.otpSentTo': '{email} पर वेरिफिकेशन कोड भेजा गया है।',
-  'auth.loginOtpSentTo': '{email} पर लॉगिन OTP भेजा गया है।',
-  'auth.resetOtpSentTo': '{email} पर पासवर्ड रीसेट OTP भेजा गया है।',
+  'auth.loginOtpSentTo': 'यदि {email} से कोई अकाउंट रजिस्टर्ड है, तो लॉगिन OTP भेज दिया गया है। इनबॉक्स और स्पैम फ़ोल्डर देखें, या नए हैं तो अकाउंट बनाएँ।',
+  'auth.resetOtpSentTo': 'यदि {email} से कोई अकाउंट रजिस्टर्ड है, तो पासवर्ड रीसेट OTP भेज दिया गया है। इनबॉक्स और स्पैम फ़ोल्डर देखें, या नए हैं तो अकाउंट बनाएँ।',
   'auth.newOtpSentTo': '{email} पर नया OTP कोड भेजा गया है।',
+  'auth.newOtpSentIfRegistered': 'यदि {email} से कोई अकाउंट रजिस्टर्ड है, तो नया OTP कोड भेज दिया गया है।',
 
   // Account Settings Page
   'account.badge': 'अकाउंट सेंटर',

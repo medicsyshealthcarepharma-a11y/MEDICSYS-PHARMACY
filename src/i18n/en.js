@@ -913,6 +913,7 @@ export const enMessages = {
   'auth.supportBadge': '{hours} Support',
   'auth.otpTitle': 'Enter 6-Digit Verification Code',
   'auth.otpDesc': 'We sent a verification code to {email}. The code expires in {minutes} minutes.',
+  'auth.otpDescIfRegistered': 'If an account is registered with {email}, a 6-digit code has been sent. Please check your inbox and spam folder (valid for {minutes} minutes), or create an account if you are new.',
   'auth.otpLabel': 'One-Time Password (OTP)',
   'auth.remember30': 'Keep me signed in for 30 days',
   'auth.remember': 'Keep me signed in',
@@ -970,9 +971,10 @@ export const enMessages = {
   'auth.verifyCreate': 'Verify OTP & Create Account',
   'auth.editRegDetails': 'Edit registration details',
   'auth.otpSentTo': 'Verification code sent to {email}.',
-  'auth.loginOtpSentTo': 'Login OTP sent to {email}.',
-  'auth.resetOtpSentTo': 'Password reset OTP sent to {email}.',
+  'auth.loginOtpSentTo': 'If an account is registered with {email}, a login OTP has been sent. Check your inbox and spam folder, or create an account if you are new.',
+  'auth.resetOtpSentTo': 'If an account is registered with {email}, a password reset OTP has been sent. Check your inbox and spam folder, or create an account if you are new.',
   'auth.newOtpSentTo': 'A new OTP code was sent to {email}.',
+  'auth.newOtpSentIfRegistered': 'If an account is registered with {email}, a new OTP code has been sent.',
 
   // Account Settings Page
   'account.badge': 'Account Center',

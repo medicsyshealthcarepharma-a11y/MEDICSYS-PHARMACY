@@ -109,6 +109,7 @@ function OtpVerificationStep({
   resending,
   resendAction,
   backLabel,
+  descriptionKey = 'auth.otpDesc',
   extraFields = null,
   rememberMe,
   onRememberMeChange,
@@ -146,7 +147,7 @@ function OtpVerificationStep({
         <div>
           <div className="tip-row-card__title">{t('auth.otpTitle')}</div>
           <p className="benefit-card__desc" style={{ marginTop: '4px' }}>
-            {t('auth.otpDesc', {
+            {t(descriptionKey, {
               email: challenge?.maskedEmail || '',
               minutes: Math.round((challenge?.expiresInSeconds || 600) / 60),
             })}
@@ -370,7 +371,7 @@ export function LoginPage({ currentUser, onAuthSuccess, onLogout }) {
       const res = await requestLoginOtp({ email: targetEmail, turnstileToken: freshToken });
       setChallenge(res);
       setOtp('');
-      setSuccess(t('auth.newOtpSentTo', { email: res.maskedEmail }));
+      setSuccess(t('auth.newOtpSentIfRegistered', { email: res.maskedEmail }));
     } catch (err) {
       setError(err.message);
       resetResendWidget();
@@ -434,7 +435,7 @@ export function LoginPage({ currentUser, onAuthSuccess, onLogout }) {
       });
       setChallenge(res);
       setOtp('');
-      setSuccess(t('auth.newOtpSentTo', { email: res.maskedEmail }));
+      setSuccess(t('auth.newOtpSentIfRegistered', { email: res.maskedEmail }));
     } catch (err) {
       setError(err.message);
       resetResendWidget();
@@ -538,6 +539,7 @@ export function LoginPage({ currentUser, onAuthSuccess, onLogout }) {
           resending={resending}
           resendAction="login_otp"
           backLabel={t('auth.backSignIn')}
+          descriptionKey={mode === 'password' ? 'auth.otpDesc' : 'auth.otpDescIfRegistered'}
           rememberMe={rememberMe}
           onRememberMeChange={setRememberMe}
         />
@@ -562,6 +564,7 @@ export function LoginPage({ currentUser, onAuthSuccess, onLogout }) {
           resending={resending}
           resendAction="reset_password"
           backLabel={t('auth.changeEmail')}
+          descriptionKey="auth.otpDescIfRegistered"
           extraFields={
             <label className="field-group">
               <span className="field-label">{t('auth.newPasswordLabel')}</span>

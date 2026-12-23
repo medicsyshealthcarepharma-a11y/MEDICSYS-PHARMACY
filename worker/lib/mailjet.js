@@ -139,6 +139,7 @@ export async function sendOtpEmail({
   otpCode,
   purpose,
   expiresMinutes = 10,
+  request = null,
   env,
 }) {
   const apiKey = String(env?.MAILJET_API_KEY || '').trim();
@@ -253,7 +254,8 @@ export async function sendOtpEmail({
 
   let mjRes;
   try {
-    mjRes = await fetch(MAILJET_SEND_URL, {
+    const sendUrl = resolveMailjetSendUrl(request, env);
+    mjRes = await fetch(sendUrl, {
       method: 'POST',
       headers: {
         Authorization: encodeBasicAuth(apiKey, secretKey),
@@ -328,6 +330,7 @@ export async function sendPaymentInvoiceEmail({
   qrVerifyUrl = '',
   qrToken = '',
   createdAt = new Date().toISOString(),
+  request = null,
   env,
 }) {
   const apiKey = String(env?.MAILJET_API_KEY || '').trim();
@@ -598,7 +601,8 @@ export async function sendPaymentInvoiceEmail({
 
   let mjRes;
   try {
-    mjRes = await fetch(MAILJET_SEND_URL, {
+    const sendUrl = resolveMailjetSendUrl(request, env);
+    mjRes = await fetch(sendUrl, {
       method: 'POST',
       headers: {
         Authorization: encodeBasicAuth(apiKey, secretKey),

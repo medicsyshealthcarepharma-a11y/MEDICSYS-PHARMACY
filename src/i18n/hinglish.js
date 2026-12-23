@@ -917,6 +917,7 @@ export const hinglishMessages = {
   'auth.supportBadge': '{hours} Support',
   'auth.otpTitle': '6-Digit Verification Code Daalein',
   'auth.otpDesc': 'Humne {email} par ek verification code bheja hai. Yeh code {minutes} minutes mein expire hoga.',
+  'auth.otpDescIfRegistered': 'Agar {email} se koi account registered hai, to 6-digit code bhej diya gaya hai. Kripya inbox aur spam folder check karein ({minutes} minutes tak valid), ya naye hain to naya account banaayein.',
   'auth.otpLabel': 'One-Time Password (OTP)',
   'auth.remember30': '30 din tak signed in rakhein',
   'auth.remember': 'Signed in rakhein',
@@ -974,9 +975,10 @@ export const hinglishMessages = {
   'auth.verifyCreate': 'OTP Verify Karein & Account Banaayein',
   'auth.editRegDetails': 'Registration details edit karein',
   'auth.otpSentTo': '{email} par verification code bheja gaya hai.',
-  'auth.loginOtpSentTo': '{email} par login OTP bheja gaya hai.',
-  'auth.resetOtpSentTo': '{email} par password reset OTP bheja gaya hai.',
+  'auth.loginOtpSentTo': 'Agar {email} se koi account registered hai, to login OTP bhej diya gaya hai. Inbox aur spam folder check karein, ya naye hain to account banaayein.',
+  'auth.resetOtpSentTo': 'Agar {email} se koi account registered hai, to password reset OTP bhej diya gaya hai. Inbox aur spam folder check karein, ya naye hain to account banaayein.',
   'auth.newOtpSentTo': '{email} par naya OTP code bheja gaya hai.',
+  'auth.newOtpSentIfRegistered': 'Agar {email} se koi account registered hai, to naya OTP code bhej diya gaya hai.',
 
   // Account Settings Page
   'account.badge': 'Account Center',
